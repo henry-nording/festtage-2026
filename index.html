@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Unser Jahr 2026 · Our year 2026</title>
+<style>
+
+*{box-sizing:border-box}body{margin:0;background:#eeeae1;color:#193e33;font:16px system-ui}header,nav,footer{display:flex;align-items:center;gap:8px;justify-content:center}header{justify-content:space-between;padding:0 3vw;height:76px;background:#fff9ee;border-bottom:1px solid #c8b890}h1{font:italic clamp(18px,3vw,31px) Georgia;margin:0;color:#91292b}button{color:inherit;background:transparent;font:inherit;border:1px solid #b8b4a9;border-radius:22px;padding:8px 15px;cursor:pointer}button[aria-pressed=true],button:hover{background:#193e33;color:#fff9ee}button:disabled{opacity:.3}main{display:flex;justify-content:center;align-items:center;height:calc(100dvh - 146px);padding:10px}img{display:block;max-height:100%;max-width:100%;box-shadow:0 3px 14px #39280920;cursor:zoom-in}footer{height:70px;gap:18px}span{font-variant-numeric:tabular-nums}main.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,44vw),1fr));height:auto;gap:16px;padding:2vw}main.grid img{width:100%}body:has(.grid) footer{display:none}header{position:sticky;top:0;z-index:1}@media(max-width:540px){button{padding:7px 10px;font-size:14px}nav{gap:4px}main.grid{gap:6px}header{padding:0 8px}main{padding:4px}}
+main:not(.grid){height:calc(100dvh - 185px)}figure{margin:0;text-align:center}figcaption,#date{font:italic 17px Georgia;text-align:center;padding:7px 3px}body:has(.grid) #date{display:none}figure img{cursor:zoom-in}main:not(.grid) img{cursor:zoom-out}
+[hidden]{display:none!important}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:#eeeae1}
+#gate form{width:min(100%,430px);padding:44px clamp(23px,6vw,52px) 25px;background:#fff9ee;outline:1px solid #b18b52;outline-offset:-8px;box-shadow:0 12px 40px #63453116;text-align:center}
+#gate h1{font:italic clamp(31px,7vw,43px) Georgia,serif;color:#91292b;margin:12px 0 34px}
+#gate label{display:block;text-align:left;font-size:16px;margin-bottom:8px}
+#gate input{width:100%;padding:13px;border:1px solid #b8b4a9;border-radius:8px;color:#193e33;font:17px system-ui;background:white}
+#gate button,#gate input{min-height:44px}
+#unlock{margin-top:14px;background:#193e33;color:#fff9ee;width:100%;font-size:17px}
+#gate nav{margin-top:12px}#msg{min-height:23px;margin:12px 0;font:16px system-ui;color:#91292b}
+#gate .star{color:#ac813f;font-size:32px}
+#pages:not(.grid) img{object-fit:contain;max-height:100%;max-width:100%}
+#pages{touch-action:pan-y pinch-zoom}
+@media(max-width:520px){header h1{max-width:38vw;font-size:18px}header button{padding:7px 9px}#date{font-size:15px}#pages:not(.grid){height:calc(100dvh - 200px)}}
+</style></head>
+<body>
+<section id="gate">
+<form id="entry">
+<div class="star" aria-hidden="true">✳</div>
+<h1 id="year">Unser Jahr 2026</h1>
+<label id="label" for="pass">Passwort</label>
+<input id="pass" type="password" required autocomplete="current-password" autocapitalize="off" spellcheck="false">
+<button id="unlock" type="submit">Galerie öffnen</button>
+<p id="msg" role="status"></p>
+<nav><button type="button" id="gde">DE</button><button type="button" id="gen">EN</button></nav>
+<noscript>Bitte JavaScript aktivieren. Please enable JavaScript.</noscript>
+</form>
+</section>
+<div id="album" hidden><header><h1 id="title"></h1><nav><button id="grid"></button><button id="de">DE</button><button id="en">EN</button></nav></header>
+<main id="pages"></main><div id="date"></div><footer><button id="back"></button><span id="counter" aria-live="polite"></span><button id="forward"></button></footer>
+</div>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+let language=location.hash==='#en'||(!location.hash&&navigator.language.startsWith('en'))?'EN':'DE';
+function localize(l){
+ language=l;
+ const german=l==='DE';
+ document.documentElement.lang=l.toLowerCase();
+ byId('year').textContent=german?'Unser Jahr 2026':'Our year 2026';
+ byId('label').textContent=german?'Passwort':'Password';
+ byId('unlock').textContent=german?'Galerie öffnen':'Open gallery';
+ byId('msg').textContent='';
+ for(const k of ['DE','EN'])byId('g'+k.toLowerCase()).setAttribute('aria-pressed',String(l===k));
+}
+localize(language);
+byId('gde').onclick=()=>localize('DE');
+byId('gen').onclick=()=>localize('EN');
+const bytes=str=>Uint8Array.from(atob(str),ch=>ch.charCodeAt(0));
+const encode=s=>new TextEncoder().encode(s);
+async function decrypt(key,data,name){
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12),additionalData:encode(name)},key,data.slice(12));
+}
+async function unlock(password){
+ const material=await crypto.subtle.importKey('raw',encode(password.trim()),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes('yi5FA+Vu8D+2FYH0fMrlKw=='),iterations:900000},material,{name:'AES-GCM',length:256},false,['decrypt']);
+ const raw=await decrypt(key,bytes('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'),'2026');
+ return {key,...JSON.parse(new TextDecoder().decode(raw))};
+}
+byId('entry').onsubmit=async event=>{
+ event.preventDefault();
+ const de=language==='DE';
+ byId('unlock').disabled=true;
+ byId('msg').textContent=de?'Einen Moment …':'One moment …';
+ try{
+  const data=await unlock(byId('pass').value);
+  byId('pass').value='';
+  setup(data.key,data.files,data.dates);
+  byId('gate').hidden=true;
+  byId('album').hidden=false;
+ }catch(error){
+  byId('msg').textContent=error.name==='OperationError'?(de?'Bitte prüfe das Passwort.':'Please check the password.'):(de?'Bitte öffne die Galerie in Safari oder Chrome.':'Please open the gallery in Safari or Chrome.');
+  byId('pass').select();
+ }finally{byId('unlock').disabled=false}
+};
+function setup(key,pics,dates){
+ const cache=new Map();
+ async function loadPhoto(img,name){
+  if(!cache.has(name)){
+   cache.set(name,fetch('./'+name,{credentials:'omit'}).then(async response=>{
+    if(!response.ok)throw Error('Image offline');
+    const data=await decrypt(key,new Uint8Array(await response.arrayBuffer()),name);
+    return URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
+   }));
+  }
+  try{img.src=await cache.get(name)}
+  catch{
+   cache.delete(name);
+   img.alt=lang==='DE'?'Bild erneut laden':'Retry loading photo';
+   img.onclick=()=>show();
+  }
+ }
+ let index=0,lang=language,all=false,startX;
+const el=id=>document.getElementById(id);
+function show(){
+ const de=lang==='DE',items=pics[lang];
+ document.documentElement.lang=lang.toLowerCase();
+ el('title').textContent=de?'Unser Jahr 2026':'Our year 2026';
+ el('grid').textContent=all?(de?'Einzelbild':'Single page'):(de?'Übersicht':'Overview');
+ for(const k of ['DE','EN'])el(k.toLowerCase()).setAttribute('aria-pressed',String(lang===k));
+ el('back').textContent=de?'Zurück':'Back';
+ el('forward').textContent=de?'Weiter':'Next';
+ el('back').disabled=index===0;
+ el('forward').disabled=index===items.length-1;
+ el('counter').textContent=(index+1)+' / '+items.length;
+ const main=el('pages');main.className=all?'grid':'';main.replaceChildren();
+ items.forEach((url,i)=>{
+ if(!all&&index!==i)return;
+ const img=new Image();loadPhoto(img,url);img.alt=(de?'Seite ':'Page ')+(i+1);img.tabIndex=0;
+ img.onclick=()=>{index=i;all=!all;show();if(!all)window.scrollTo(0,0)};
+ img.onkeydown=e=>{if(e.key==='Enter')img.click()};
+ if(all){const f=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=[i+1,dates[lang][i]].filter(Boolean).join(' · ');f.append(img,cap);main.append(f)}else{main.append(img);el('date').textContent=dates[lang][i];el('date').hidden=!dates[lang][i]}
+ });
+}
+function go(n){index=Math.max(0,Math.min(pics[lang].length-1,n));show()}
+el('de').onclick=()=>{lang='DE';show()};el('en').onclick=()=>{lang='EN';show()};
+el('grid').onclick=()=>{all=!all;show();window.scrollTo(0,0)};
+el('back').onclick=()=>go(index-1);el('forward').onclick=()=>go(index+1);
+document.onkeydown=e=>{if(e.key==='Escape'&&all)el('grid').click();if(!all&&e.key==='ArrowRight')go(index+1);if(!all&&e.key==='ArrowLeft')go(index-1)};
+document.ontouchstart=e=>startX=e.touches[0].clientX;
+document.ontouchend=e=>{const delta=startX-e.changedTouches[0].clientX;if(!all&&Math.abs(delta)>55)go(index+Math.sign(delta))};
+show()
+
+}
+</script></body></html>
